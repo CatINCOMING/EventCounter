@@ -1,0 +1,777 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Winter Event Forge & Armor Set Calculator</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+          },
+          colors: {
+            forge: {
+              bg: '#080e1a',
+              card: '#0f172a',
+              panel: '#162036',
+              border: '#233252',
+              frost: '#38bdf8',
+              ice: '#bae6fd',
+              holly: '#10b981',
+              crimson: '#f43f5e',
+              gold: '#fbbf24',
+            }
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    /* Custom subtle winter glow and clean number input styling */
+    body {
+      background-color: #080e1a;
+      background-image: 
+        radial-gradient(circle at 15% 15%, rgba(56, 189, 248, 0.08) 0%, transparent 45%),
+        radial-gradient(circle at 85% 20%, rgba(16, 185, 129, 0.06) 0%, transparent 40%),
+        radial-gradient(circle at 50% 90%, rgba(244, 63, 94, 0.06) 0%, transparent 50%);
+      color: #f8fafc;
+    }
+
+    /* Hide default spinner arrows on number inputs for cleaner UI */
+    input[type=number]::-webkit-inner-spin-button,
+    input[type=number]::-webkit-outer-spin-button {
+      -webkit-appearance: none;
+      margin: 0;
+    }
+    input[type=number] {
+      -moz-appearance: textfield;
+    }
+
+    .progress-bar-fill {
+      transition: width 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .glass-card {
+      background: rgba(15, 23, 42, 0.85);
+      backdrop-filter: blur(12px);
+      border: 1px solid rgba(51, 65, 85, 0.65);
+    }
+  </style>
+</head>
+<body class="min-h-screen antialiased selection:bg-sky-500/30 selection:text-sky-200 pb-12">
+
+  <!-- Main Container -->
+  <div class="max-w-5xl mx-auto px-4 sm:px-6 pt-6 sm:pt-10">
+    
+    <!-- Header Section -->
+    <header class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-8">
+      <div>
+        <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-sky-500/10 border border-sky-400/20 text-sky-300 text-xs font-semibold tracking-wide uppercase mb-2">
+          <!-- Snowflake Icon -->
+          <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M12 2v20M2 12h20M4.93 4.93l14.14 14.14M19.07 4.93L4.93 19.07"/>
+          </svg>
+          Winter Event Crafting Tracker
+        </div>
+        <h1 class="text-2xl sm:text-3xl font-extrabold tracking-tight text-white">
+          Armor Forge Calculator
+        </h1>
+        <p class="text-slate-400 text-sm mt-1">
+          Target Goal: <span class="text-slate-200 font-semibold">2 Full Armor Sets</span> &bull; Auto-saves to your browser
+        </p>
+      </div>
+
+      <!-- Controls: Stack Size Config & Reset -->
+      <div class="flex flex-wrap items-center gap-2.5">
+        <div class="flex items-center gap-2 bg-slate-900/90 border border-slate-700/80 rounded-xl px-3 py-2 text-xs">
+          <label for="stackSizeSelect" class="text-slate-400 font-medium whitespace-nowrap">Candy Stack Size:</label>
+          <select id="stackSizeSelect" class="bg-slate-800 text-slate-100 font-semibold rounded-lg px-2 py-1 border border-slate-700 focus:outline-none focus:border-sky-400 cursor-pointer">
+            <option value="64" selected>64 / stack</option>
+            <option value="100">100 / stack</option>
+            <option value="99">99 / stack</option>
+            <option value="999">999 / stack</option>
+            <option value="1">1 (No Stacks)</option>
+          </select>
+        </div>
+
+        <button id="resetBtn" type="button" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-rose-500/10 hover:bg-rose-500/20 text-rose-300 border border-rose-500/30 text-xs font-semibold transition active:scale-95 cursor-pointer">
+          <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/>
+            <path d="M3 3v5h5"/>
+          </svg>
+          Reset
+        </button>
+      </div>
+    </header>
+
+    <!-- Overall Summary Dashboard Banner -->
+    <section class="glass-card rounded-2xl p-5 sm:p-6 mb-6 shadow-xl shadow-black/30 relative overflow-hidden">
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-center">
+        
+        <!-- Overall Completion Percentage -->
+        <div class="lg:col-span-7 space-y-3">
+          <div class="flex items-baseline justify-between">
+            <div>
+              <h2 class="text-xs font-bold uppercase tracking-wider text-slate-400">Overall Collection Completion</h2>
+              <div class="flex items-baseline gap-3 mt-1">
+                <span id="overallPercentText" class="text-4xl sm:text-5xl font-extrabold text-transparent bg-clip-text bg-gradient-to-r from-sky-300 via-cyan-200 to-emerald-300">
+                  0.0%
+                </span>
+                <span id="overallSubtext" class="text-xs sm:text-sm text-slate-400 font-medium">
+                  towards 2 complete armor sets
+                </span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Master Progress Bar -->
+          <div class="w-full h-4 bg-slate-950/90 rounded-full p-0.5 border border-slate-800 overflow-hidden relative">
+            <div id="overallProgressBar" class="progress-bar-fill h-full rounded-full bg-gradient-to-r from-sky-500 via-cyan-400 to-emerald-400" style="width: 0%"></div>
+            <!-- 50% Marker (1 Full Set Milestone) -->
+            <div class="absolute top-0 bottom-0 left-1/2 w-0.5 bg-white/30" title="50% = 1 Full Armor Set"></div>
+          </div>
+
+          <div class="flex justify-between text-[11px] font-medium text-slate-400">
+            <span>0% (Start)</span>
+            <span class="text-sky-300/90">50% (1 Set Benchmark)</span>
+            <span class="text-emerald-300/90">100% (2 Sets Complete)</span>
+          </div>
+        </div>
+
+        <!-- Total Sets Completed & Bottleneck Status -->
+        <div class="lg:col-span-5 grid grid-cols-2 gap-3">
+          <!-- Craftable Sets Counter -->
+          <div class="bg-slate-900/90 border border-slate-800 rounded-xl p-4 flex flex-col justify-between">
+            <span class="text-xs font-semibold text-slate-400">Armor Sets Ready</span>
+            <div class="my-1.5 flex items-baseline gap-1.5">
+              <span id="setsReadyCount" class="text-3xl font-extrabold text-white">0</span>
+              <span class="text-base font-bold text-slate-500">/ 2 Sets</span>
+            </div>
+            <span id="setsReadyBadge" class="inline-flex items-center w-fit px-2 py-0.5 rounded-md text-[11px] font-semibold bg-amber-500/15 text-amber-300 border border-amber-500/25">
+              In Progress
+            </span>
+          </div>
+
+          <!-- Bottleneck / Limiting Resource -->
+          <div class="bg-slate-900/90 border border-slate-800 rounded-xl p-4 flex flex-col justify-between">
+            <span class="text-xs font-semibold text-slate-400">Limiting Material</span>
+            <div class="my-1.5">
+              <div id="bottleneckName" class="text-base sm:text-lg font-bold text-rose-300 leading-tight">
+                Jolly Candy
+              </div>
+              <div id="bottleneckDetail" class="text-xs text-slate-400 mt-0.5">
+                0% collected
+              </div>
+            </div>
+            <span class="text-[11px] text-slate-500 font-medium">Lowest % category</span>
+          </div>
+        </div>
+
+      </div>
+    </section>
+
+    <!-- Main 3 Material Cards Grid -->
+    <div class="grid grid-cols-1 lg:grid-cols-3 gap-5 mb-6">
+
+      <!-- CARD 1: JOLLY CANDY -->
+      <section class="glass-card rounded-2xl p-5 flex flex-col justify-between shadow-lg">
+        <div>
+          <!-- Card Header -->
+          <div class="flex items-start justify-between gap-2 mb-4">
+            <div class="flex items-center gap-3">
+              <div class="w-11 h-11 rounded-xl bg-rose-500/15 border border-rose-500/30 flex items-center justify-center text-rose-400 shrink-0">
+                <!-- Candy SVG Icon -->
+                <svg class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <path d="M9.5 7.5L16.5 14.5"/>
+                  <circle cx="12" cy="12" r="5"/>
+                  <path d="M16 8l3-4 1 3 3 1-4 3"/>
+                  <path d="M8 16l-3 4-1-3-3-1 4-3"/>
+                </svg>
+              </div>
+              <div>
+                <h3 class="font-bold text-white text-base">Jolly Candy</h3>
+                <p class="text-xs text-slate-400">136 Stacks / Set</p>
+              </div>
+            </div>
+            <span id="candyPercentBadge" class="px-2.5 py-1 rounded-lg text-xs font-bold bg-rose-500/15 text-rose-300 border border-rose-500/25">
+              0.0%
+            </span>
+          </div>
+
+          <!-- Inputs: Stacks & Optional Loose Candies -->
+          <div class="space-y-3 mb-4">
+            <div>
+              <label for="candyStacksInput" class="block text-xs font-medium text-slate-300 mb-1">
+                Stacks Owned
+              </label>
+              <div class="flex items-center gap-1.5">
+                <button type="button" data-action="dec" data-target="candyStacksInput" data-step="1" class="w-9 h-10 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 font-bold transition active:scale-95 cursor-pointer">-</button>
+                <input id="candyStacksInput" type="number" min="0" step="1" placeholder="0" class="w-full h-10 bg-slate-950/90 border border-slate-700 focus:border-rose-400 rounded-xl px-3 text-center font-bold text-white text-base focus:outline-none" />
+                <button type="button" data-action="inc" data-target="candyStacksInput" data-step="1" class="w-9 h-10 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 font-bold transition active:scale-95 cursor-pointer">+</button>
+                <button type="button" data-action="inc" data-target="candyStacksInput" data-step="10" class="px-2.5 h-10 rounded-xl bg-slate-800/80 hover:bg-slate-700 border border-slate-700 text-xs font-semibold text-rose-300 transition active:scale-95 cursor-pointer">+10</button>
+              </div>
+            </div>
+
+            <div>
+              <div class="flex justify-between items-center mb-1">
+                <label for="candyLooseInput" class="text-xs font-medium text-slate-400">
+                  Loose Candies <span class="text-slate-500">(optional)</span>
+                </label>
+                <span id="candyStackHint" class="text-[11px] text-slate-500">64 = 1 stack</span>
+              </div>
+              <input id="candyLooseInput" type="number" min="0" step="1" placeholder="0" class="w-full h-9 bg-slate-950/70 border border-slate-800 focus:border-rose-400/70 rounded-xl px-3 text-sm font-semibold text-slate-200 focus:outline-none" />
+            </div>
+          </div>
+        </div>
+
+        <!-- Progress & Remaining Footer -->
+        <div class="pt-3 border-t border-slate-800/80 space-y-2">
+          <div class="w-full h-2.5 bg-slate-950 rounded-full overflow-hidden border border-slate-800">
+            <div id="candyProgressBar" class="progress-bar-fill h-full bg-gradient-to-r from-rose-500 to-pink-400 rounded-full" style="width: 0%"></div>
+          </div>
+          <div class="flex justify-between items-center text-xs">
+            <span class="text-slate-400">Total: <strong id="candyTotalText" class="text-slate-200">0</strong> / 272 Stacks</span>
+            <span id="candyRemainingText" class="font-semibold text-rose-300">272 left</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- CARD 2: BLIZZARD CORES & NORTH STAR FRAGMENTS -->
+      <section class="glass-card rounded-2xl p-5 flex flex-col justify-between shadow-lg border-sky-500/30">
+        <div>
+          <!-- Card Header -->
+          <div class="flex items-start justify-between gap-2 mb-4">
+            <div class="flex items-center gap-3">
+              <div class="w-11 h-11 rounded-xl bg-sky-500/15 border border-sky-400/30 flex items-center justify-center text-sky-400 shrink-0">
+                <!-- Core / Crystal SVG Icon -->
+                <svg class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <polygon points="12 2 21 8.5 21 15.5 12 22 3 15.5 3 8.5 12 2"/>
+                  <line x1="12" y1="22" x2="12" y2="15.5"/>
+                  <polyline points="21 8.5 12 15.5 3 8.5"/>
+                </svg>
+              </div>
+              <div>
+                <h3 class="font-bold text-white text-base">Blizzard Cores</h3>
+                <p class="text-xs text-slate-400">49 Cores / Set (16 Frags = 1)</p>
+              </div>
+            </div>
+            <span id="corePercentBadge" class="px-2.5 py-1 rounded-lg text-xs font-bold bg-sky-500/15 text-sky-300 border border-sky-400/25">
+              0.0%
+            </span>
+          </div>
+
+          <!-- Inputs: Blizzard Cores & North Star Fragments -->
+          <div class="space-y-3 mb-4">
+            <div>
+              <label for="coresInput" class="block text-xs font-medium text-slate-300 mb-1">
+                Crafted Blizzard Cores
+              </label>
+              <div class="flex items-center gap-1.5">
+                <button type="button" data-action="dec" data-target="coresInput" data-step="1" class="w-9 h-10 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 font-bold transition active:scale-95 cursor-pointer">-</button>
+                <input id="coresInput" type="number" min="0" step="1" placeholder="0" class="w-full h-10 bg-slate-950/90 border border-slate-700 focus:border-sky-400 rounded-xl px-3 text-center font-bold text-white text-base focus:outline-none" />
+                <button type="button" data-action="inc" data-target="coresInput" data-step="1" class="w-9 h-10 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 font-bold transition active:scale-95 cursor-pointer">+</button>
+                <button type="button" data-action="inc" data-target="coresInput" data-step="5" class="px-2.5 h-10 rounded-xl bg-slate-800/80 hover:bg-slate-700 border border-slate-700 text-xs font-semibold text-sky-300 transition active:scale-95 cursor-pointer">+5</button>
+              </div>
+            </div>
+
+            <div>
+              <div class="flex justify-between items-center mb-1">
+                <label for="fragmentsInput" class="text-xs font-medium text-amber-300/90 flex items-center gap-1">
+                  <!-- Star Icon -->
+                  <svg class="w-3.5 h-3.5 text-amber-400" viewBox="0 0 24 24" fill="currentColor">
+                    <path d="M12 2l2.9 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l7.1-1.01L12 2z"/>
+                  </svg>
+                  North Star Fragments
+                </label>
+                <span id="fragmentConversionText" class="text-[11px] font-semibold text-sky-300">
+                  = 0 craftable cores
+                </span>
+              </div>
+              <div class="flex items-center gap-1.5">
+                <input id="fragmentsInput" type="number" min="0" step="1" placeholder="0" class="w-full h-9 bg-slate-950/70 border border-slate-700/80 focus:border-amber-400 rounded-xl px-3 text-sm font-semibold text-amber-100 focus:outline-none" />
+                <button type="button" data-action="inc" data-target="fragmentsInput" data-step="16" class="px-2.5 h-9 rounded-xl bg-amber-500/15 hover:bg-amber-500/25 border border-amber-500/30 text-xs font-semibold text-amber-300 whitespace-nowrap transition active:scale-95 cursor-pointer">+16 (1 Core)</button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Progress & Remaining Footer -->
+        <div class="pt-3 border-t border-slate-800/80 space-y-2">
+          <div class="w-full h-2.5 bg-slate-950 rounded-full overflow-hidden border border-slate-800">
+            <div id="coreProgressBar" class="progress-bar-fill h-full bg-gradient-to-r from-sky-500 to-cyan-300 rounded-full" style="width: 0%"></div>
+          </div>
+          <div class="flex justify-between items-center text-xs">
+            <span class="text-slate-400">Effective: <strong id="coreTotalText" class="text-slate-200">0</strong> / 98 Cores</span>
+            <span id="coreRemainingText" class="font-semibold text-sky-300">98 left</span>
+          </div>
+          <div id="fragmentsNeededSubtext" class="text-[11px] text-slate-400 text-right">
+            Or 1,568 North Star Fragments needed
+          </div>
+        </div>
+      </section>
+
+      <!-- CARD 3: HOLLY TOKENS -->
+      <section class="glass-card rounded-2xl p-5 flex flex-col justify-between shadow-lg">
+        <div>
+          <!-- Card Header -->
+          <div class="flex items-start justify-between gap-2 mb-4">
+            <div class="flex items-center gap-3">
+              <div class="w-11 h-11 rounded-xl bg-emerald-500/15 border border-emerald-500/30 flex items-center justify-center text-emerald-400 shrink-0">
+                <!-- Token / Leaf SVG Icon -->
+                <svg class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <circle cx="12" cy="12" r="9"/>
+                  <path d="M12 7v10M8 12h8"/>
+                </svg>
+              </div>
+              <div>
+                <h3 class="font-bold text-white text-base">Holly Tokens</h3>
+                <p class="text-xs text-slate-400">200 Tokens / Set</p>
+              </div>
+            </div>
+            <span id="hollyPercentBadge" class="px-2.5 py-1 rounded-lg text-xs font-bold bg-emerald-500/15 text-emerald-300 border border-emerald-500/25">
+              0.0%
+            </span>
+          </div>
+
+          <!-- Inputs: Holly Tokens -->
+          <div class="space-y-3 mb-4">
+            <div>
+              <label for="hollyInput" class="block text-xs font-medium text-slate-300 mb-1">
+                Tokens Owned
+              </label>
+              <div class="flex items-center gap-1.5">
+                <button type="button" data-action="dec" data-target="hollyInput" data-step="1" class="w-9 h-10 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 font-bold transition active:scale-95 cursor-pointer">-</button>
+                <input id="hollyInput" type="number" min="0" step="1" placeholder="0" class="w-full h-10 bg-slate-950/90 border border-slate-700 focus:border-emerald-400 rounded-xl px-3 text-center font-bold text-white text-base focus:outline-none" />
+                <button type="button" data-action="inc" data-target="hollyInput" data-step="1" class="w-9 h-10 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 font-bold transition active:scale-95 cursor-pointer">+</button>
+                <button type="button" data-action="inc" data-target="hollyInput" data-step="25" class="px-2.5 h-10 rounded-xl bg-slate-800/80 hover:bg-slate-700 border border-slate-700 text-xs font-semibold text-emerald-300 transition active:scale-95 cursor-pointer">+25</button>
+              </div>
+            </div>
+
+            <!-- Quick Milestone Helper Box -->
+            <div class="bg-slate-950/60 border border-slate-800/80 rounded-xl p-2.5 text-xs text-slate-400 flex items-center justify-between">
+              <span>1st Set Milestone:</span>
+              <span id="hollyFirstSetStatus" class="font-semibold text-slate-300">0 / 200 Tokens</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Progress & Remaining Footer -->
+        <div class="pt-3 border-t border-slate-800/80 space-y-2">
+          <div class="w-full h-2.5 bg-slate-950 rounded-full overflow-hidden border border-slate-800">
+            <div id="hollyProgressBar" class="progress-bar-fill h-full bg-gradient-to-r from-emerald-500 to-teal-300 rounded-full" style="width: 0%"></div>
+          </div>
+          <div class="flex justify-between items-center text-xs">
+            <span class="text-slate-400">Total: <strong id="hollyTotalText" class="text-slate-200">0</strong> / 400 Tokens</span>
+            <span id="hollyRemainingText" class="font-semibold text-emerald-300">400 left</span>
+          </div>
+        </div>
+      </section>
+
+    </div>
+
+    <!-- Breakdown Table: 1 Set vs 2 Sets Comparison -->
+    <section class="glass-card rounded-2xl p-5 shadow-lg">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-4">
+        <h2 class="text-sm font-bold uppercase tracking-wider text-slate-300">Detailed Forging Breakdown</h2>
+        <span class="text-xs text-slate-400">1 Blizzard Core = 16 North Star Fragments</span>
+      </div>
+
+      <div class="overflow-x-auto">
+        <table class="w-full text-left border-collapse text-sm">
+          <thead>
+            <tr class="border-b border-slate-800 text-xs uppercase text-slate-400">
+              <th class="py-2.5 pr-4 font-semibold">Resource</th>
+              <th class="py-2.5 px-3 font-semibold">1 Set Cost</th>
+              <th class="py-2.5 px-3 font-semibold">2 Sets Goal</th>
+              <th class="py-2.5 px-3 font-semibold">Your Effective Total</th>
+              <th class="py-2.5 px-3 font-semibold">Remaining Needed</th>
+              <th class="py-2.5 pl-3 text-right font-semibold">Progress</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-slate-800/60 text-slate-200">
+            <tr>
+              <td class="py-3 pr-4 font-semibold text-rose-300">Jolly Candy</td>
+              <td class="py-3 px-3 text-slate-400">136 Stacks</td>
+              <td class="py-3 px-3 font-medium">272 Stacks</td>
+              <td id="tableCandyOwned" class="py-3 px-3 font-bold">0 Stacks</td>
+              <td id="tableCandyRem" class="py-3 px-3 text-slate-300">272 Stacks</td>
+              <td id="tableCandyPct" class="py-3 pl-3 text-right font-bold text-rose-300">0.0%</td>
+            </tr>
+            <tr>
+              <td class="py-3 pr-4 font-semibold text-sky-300">
+                Blizzard Cores
+                <span class="block text-[11px] font-normal text-slate-400">Includes crafted + fragments</span>
+              </td>
+              <td class="py-3 px-3 text-slate-400">49 Cores <span class="text-xs text-slate-500">(784 frags)</span></td>
+              <td class="py-3 px-3 font-medium">98 Cores <span class="text-xs text-slate-500">(1,568 frags)</span></td>
+              <td id="tableCoreOwned" class="py-3 px-3 font-bold">0 Cores</td>
+              <td id="tableCoreRem" class="py-3 px-3 text-slate-300">98 Cores (1,568 frags)</td>
+              <td id="tableCorePct" class="py-3 pl-3 text-right font-bold text-sky-300">0.0%</td>
+            </tr>
+            <tr>
+              <td class="py-3 pr-4 font-semibold text-emerald-300">Holly Tokens</td>
+              <td class="py-3 px-3 text-slate-400">200 Tokens</td>
+              <td class="py-3 px-3 font-medium">400 Tokens</td>
+              <td id="tableHollyOwned" class="py-3 px-3 font-bold">0 Tokens</td>
+              <td id="tableHollyRem" class="py-3 px-3 text-slate-300">400 Tokens</td>
+              <td id="tableHollyPct" class="py-3 pl-3 text-right font-bold text-emerald-300">0.0%</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+  </div>
+
+  <!-- Custom Reset Confirmation Modal (No browser alert/confirm) -->
+  <div id="resetModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/70 backdrop-blur-sm p-4">
+    <div class="bg-slate-900 border border-slate-700 rounded-2xl max-w-sm w-full p-6 shadow-2xl">
+      <h3 class="text-lg font-bold text-white">Reset All Progress?</h3>
+      <p class="text-sm text-slate-400 mt-2">
+        This will clear all entered Jolly Candy, Blizzard Cores, North Star Fragments, and Holly Tokens back to zero.
+      </p>
+      <div class="flex justify-end gap-2.5 mt-6">
+        <button id="cancelResetBtn" type="button" class="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-semibold transition cursor-pointer">
+          Cancel
+        </button>
+        <button id="confirmResetBtn" type="button" class="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-500 text-white text-xs font-semibold transition cursor-pointer">
+          Yes, Reset Everything
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      // Constants for 1 Set vs 2 Sets
+      const ONE_SET = {
+        candyStacks: 136,
+        blizzardCores: 49,
+        hollyTokens: 200,
+        fragmentsPerCore: 16
+      };
+
+      const TARGET_SETS = 2;
+
+      const GOAL = {
+        candyStacks: ONE_SET.candyStacks * TARGET_SETS,       // 272
+        blizzardCores: ONE_SET.blizzardCores * TARGET_SETS,   // 98
+        hollyTokens: ONE_SET.hollyTokens * TARGET_SETS,       // 400
+        totalFragments: ONE_SET.blizzardCores * TARGET_SETS * ONE_SET.fragmentsPerCore // 1568
+      };
+
+      const STORAGE_KEY = 'winter_event_forge_calc_v1';
+
+      // DOM Elements
+      const els = {
+        stackSizeSelect: document.getElementById('stackSizeSelect'),
+        candyStacksInput: document.getElementById('candyStacksInput'),
+        candyLooseInput: document.getElementById('candyLooseInput'),
+        coresInput: document.getElementById('coresInput'),
+        fragmentsInput: document.getElementById('fragmentsInput'),
+        hollyInput: document.getElementById('hollyInput'),
+
+        // Overall Banner
+        overallPercentText: document.getElementById('overallPercentText'),
+        overallSubtext: document.getElementById('overallSubtext'),
+        overallProgressBar: document.getElementById('overallProgressBar'),
+        setsReadyCount: document.getElementById('setsReadyCount'),
+        setsReadyBadge: document.getElementById('setsReadyBadge'),
+        bottleneckName: document.getElementById('bottleneckName'),
+        bottleneckDetail: document.getElementById('bottleneckDetail'),
+
+        // Card 1: Candy
+        candyPercentBadge: document.getElementById('candyPercentBadge'),
+        candyStackHint: document.getElementById('candyStackHint'),
+        candyProgressBar: document.getElementById('candyProgressBar'),
+        candyTotalText: document.getElementById('candyTotalText'),
+        candyRemainingText: document.getElementById('candyRemainingText'),
+
+        // Card 2: Cores
+        corePercentBadge: document.getElementById('corePercentBadge'),
+        fragmentConversionText: document.getElementById('fragmentConversionText'),
+        coreProgressBar: document.getElementById('coreProgressBar'),
+        coreTotalText: document.getElementById('coreTotalText'),
+        coreRemainingText: document.getElementById('coreRemainingText'),
+        fragmentsNeededSubtext: document.getElementById('fragmentsNeededSubtext'),
+
+        // Card 3: Holly
+        hollyPercentBadge: document.getElementById('hollyPercentBadge'),
+        hollyFirstSetStatus: document.getElementById('hollyFirstSetStatus'),
+        hollyProgressBar: document.getElementById('hollyProgressBar'),
+        hollyTotalText: document.getElementById('hollyTotalText'),
+        hollyRemainingText: document.getElementById('hollyRemainingText'),
+
+        // Table
+        tableCandyOwned: document.getElementById('tableCandyOwned'),
+        tableCandyRem: document.getElementById('tableCandyRem'),
+        tableCandyPct: document.getElementById('tableCandyPct'),
+        tableCoreOwned: document.getElementById('tableCoreOwned'),
+        tableCoreRem: document.getElementById('tableCoreRem'),
+        tableCorePct: document.getElementById('tableCorePct'),
+        tableHollyOwned: document.getElementById('tableHollyOwned'),
+        tableHollyRem: document.getElementById('tableHollyRem'),
+        tableHollyPct: document.getElementById('tableHollyPct'),
+
+        // Modal
+        resetBtn: document.getElementById('resetBtn'),
+        resetModal: document.getElementById('resetModal'),
+        cancelResetBtn: document.getElementById('cancelResetBtn'),
+        confirmResetBtn: document.getElementById('confirmResetBtn')
+      };
+
+      // Helper to safely parse non-negative numbers
+      function getNum(inputEl) {
+        const val = parseFloat(inputEl.value);
+        return isNaN(val) || val < 0 ? 0 : val;
+      }
+
+      // Format numbers cleanly (avoid ugly decimals unless needed)
+      function formatNum(num, maxDecimals = 2) {
+        return Number(num.toFixed(maxDecimals)).toLocaleString();
+      }
+
+      // Save current state to localStorage
+      function saveState() {
+        try {
+          const state = {
+            stackSize: els.stackSizeSelect.value,
+            candyStacks: els.candyStacksInput.value,
+            candyLoose: els.candyLooseInput.value,
+            cores: els.coresInput.value,
+            fragments: els.fragmentsInput.value,
+            holly: els.hollyInput.value
+          };
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+        } catch (e) {
+          // Ignore storage quota/privacy errors
+        }
+      }
+
+      // Load state from localStorage
+      function loadState() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (!raw) return;
+          const state = JSON.parse(raw);
+          if (state.stackSize) els.stackSizeSelect.value = state.stackSize;
+          if (state.candyStacks !== undefined) els.candyStacksInput.value = state.candyStacks;
+          if (state.candyLoose !== undefined) els.candyLooseInput.value = state.candyLoose;
+          if (state.cores !== undefined) els.coresInput.value = state.cores;
+          if (state.fragments !== undefined) els.fragmentsInput.value = state.fragments;
+          if (state.holly !== undefined) els.hollyInput.value = state.holly;
+        } catch (e) {
+          // Ignore parse errors
+        }
+      }
+
+      // Main Calculation & UI Update Function
+      function updateCalculator() {
+        const stackSize = Math.max(1, parseInt(els.stackSizeSelect.value, 10) || 64);
+        els.candyStackHint.textContent = stackSize === 1 ? '1 = 1 stack' : `${stackSize} = 1 stack`;
+
+        // 1. Jolly Candy Calculations
+        const rawCandyStacks = getNum(els.candyStacksInput);
+        const rawCandyLoose = getNum(els.candyLooseInput);
+        const effectiveCandyStacks = rawCandyStacks + (rawCandyLoose / stackSize);
+        const candyRatio = effectiveCandyStacks / GOAL.candyStacks;
+        const candyPct = candyRatio * 100;
+        const candyCappedPct = Math.min(100, candyPct);
+        const candyRemaining = Math.max(0, GOAL.candyStacks - effectiveCandyStacks);
+
+        // 2. Blizzard Cores & North Star Fragments Calculations
+        const craftedCores = getNum(els.coresInput);
+        const fragments = getNum(els.fragmentsInput);
+        const wholeCraftableCores = Math.floor(fragments / ONE_SET.fragmentsPerCore);
+        const leftoverFragments = fragments % ONE_SET.fragmentsPerCore;
+        const exactCoresFromFragments = fragments / ONE_SET.fragmentsPerCore;
+        const effectiveCores = craftedCores + exactCoresFromFragments;
+
+        const coreRatio = effectiveCores / GOAL.blizzardCores;
+        const corePct = coreRatio * 100;
+        const coreCappedPct = Math.min(100, corePct);
+        const coresRemainingExact = Math.max(0, GOAL.blizzardCores - effectiveCores);
+        const fragmentsRemainingTotal = Math.max(0, Math.ceil((GOAL.blizzardCores * ONE_SET.fragmentsPerCore) - (craftedCores * ONE_SET.fragmentsPerCore + fragments)));
+
+        // 3. Holly Tokens Calculations
+        const hollyOwned = getNum(els.hollyInput);
+        const hollyRatio = hollyOwned / GOAL.hollyTokens;
+        const hollyPct = hollyRatio * 100;
+        const hollyCappedPct = Math.min(100, hollyPct);
+        const hollyRemaining = Math.max(0, GOAL.hollyTokens - hollyOwned);
+
+        // 4. Overall Collection Percentage (Equal weight across the 3 required resource types, capped at 100% each so surplus in one doesn't fake completion of another)
+        const overallPct = (candyCappedPct + coreCappedPct + hollyCappedPct) / 3;
+
+        // 5. Total Sets Ready to Forge (Bottleneck across all 3 resources)
+        // Note: Use floor on effective whole cores for actual craftable sets
+        const wholeEffectiveCores = craftedCores + wholeCraftableCores;
+        const setsFromCandy = Math.floor(effectiveCandyStacks / ONE_SET.candyStacks);
+        const setsFromCores = Math.floor(wholeEffectiveCores / ONE_SET.blizzardCores);
+        const setsFromHolly = Math.floor(hollyOwned / ONE_SET.hollyTokens);
+        const totalSetsCompleted = Math.min(TARGET_SETS, setsFromCandy, setsFromCores, setsFromHolly);
+
+        // Identify Bottleneck Resource
+        const categories = [
+          { name: 'Jolly Candy', pct: candyPct },
+          { name: 'Blizzard Cores', pct: corePct },
+          { name: 'Holly Tokens', pct: hollyPct }
+        ];
+        categories.sort((a, b) => a.pct - b.pct);
+        const bottleneck = categories[0];
+
+        // --- UPDATE DOM ---
+
+        // Overall Banner
+        els.overallPercentText.textContent = `${overallPct.toFixed(1)}%`;
+        els.overallProgressBar.style.width = `${Math.min(100, overallPct)}%`;
+
+        if (overallPct >= 100) {
+          els.overallSubtext.textContent = 'All materials collected for 2 sets!';
+        } else if (totalSetsCompleted >= 1) {
+          els.overallSubtext.textContent = '1st set ready! Farming for 2nd set';
+        } else {
+          els.overallSubtext.textContent = 'towards 2 complete armor sets';
+        }
+
+        els.setsReadyCount.textContent = totalSetsCompleted;
+        if (totalSetsCompleted === 2) {
+          els.setsReadyBadge.textContent = '2 / 2 Sets Ready!';
+          els.setsReadyBadge.className = 'inline-flex items-center w-fit px-2 py-0.5 rounded-md text-[11px] font-semibold bg-emerald-500/20 text-emerald-300 border border-emerald-500/30';
+        } else if (totalSetsCompleted === 1) {
+          els.setsReadyBadge.textContent = '1 Set Ready to Forge';
+          els.setsReadyBadge.className = 'inline-flex items-center w-fit px-2 py-0.5 rounded-md text-[11px] font-semibold bg-sky-500/20 text-sky-300 border border-sky-500/30';
+        } else {
+          els.setsReadyBadge.textContent = 'Farming Set 1';
+          els.setsReadyBadge.className = 'inline-flex items-center w-fit px-2 py-0.5 rounded-md text-[11px] font-semibold bg-amber-500/15 text-amber-300 border border-amber-500/25';
+        }
+
+        if (bottleneck.pct >= 100) {
+          els.bottleneckName.textContent = 'None (Complete!)';
+          els.bottleneckName.className = 'text-base sm:text-lg font-bold text-emerald-300 leading-tight';
+          els.bottleneckDetail.textContent = 'All goals 100% met';
+        } else {
+          els.bottleneckName.textContent = bottleneck.name;
+          els.bottleneckName.className = 'text-base sm:text-lg font-bold text-rose-300 leading-tight';
+          els.bottleneckDetail.textContent = `${bottleneck.pct.toFixed(1)}% collected`;
+        }
+
+        // Card 1: Jolly Candy
+        els.candyPercentBadge.textContent = `${candyPct.toFixed(1)}%`;
+        els.candyProgressBar.style.width = `${candyCappedPct}%`;
+        els.candyTotalText.textContent = formatNum(effectiveCandyStacks, 2);
+        els.candyRemainingText.textContent = candyRemaining <= 0
+          ? 'Goal Met!'
+          : `${formatNum(candyRemaining, 2)} stacks left`;
+
+        // Card 2: Blizzard Cores & Fragments
+        els.corePercentBadge.textContent = `${corePct.toFixed(1)}%`;
+        els.coreProgressBar.style.width = `${coreCappedPct}%`;
+        els.fragmentConversionText.textContent = leftoverFragments > 0
+          ? `= ${wholeCraftableCores} cores (+${leftoverFragments} frags)`
+          : `= ${wholeCraftableCores} craftable cores`;
+        els.coreTotalText.textContent = formatNum(effectiveCores, 2);
+
+        if (coresRemainingExact <= 0) {
+          els.coreRemainingText.textContent = 'Goal Met!';
+          els.fragmentsNeededSubtext.textContent = '0 North Star Fragments needed';
+        } else {
+          els.coreRemainingText.textContent = `${formatNum(coresRemainingExact, 2)} cores left`;
+          els.fragmentsNeededSubtext.textContent = `Or ${fragmentsRemainingTotal.toLocaleString()} North Star Fragments needed`;
+        }
+
+        // Card 3: Holly Tokens
+        els.hollyPercentBadge.textContent = `${hollyPct.toFixed(1)}%`;
+        els.hollyProgressBar.style.width = `${hollyCappedPct}%`;
+        els.hollyTotalText.textContent = formatNum(hollyOwned, 0);
+        els.hollyFirstSetStatus.textContent = hollyOwned >= ONE_SET.hollyTokens
+          ? 'Completed (200 / 200)'
+          : `${formatNum(hollyOwned, 0)} / 200 Tokens`;
+        els.hollyRemainingText.textContent = hollyRemaining <= 0
+          ? 'Goal Met!'
+          : `${formatNum(hollyRemaining, 0)} left`;
+
+        // Comparison Table
+        els.tableCandyOwned.textContent = `${formatNum(effectiveCandyStacks, 2)} Stacks`;
+        els.tableCandyRem.textContent = candyRemaining <= 0 ? 'Complete' : `${formatNum(candyRemaining, 2)} Stacks`;
+        els.tableCandyPct.textContent = `${candyPct.toFixed(1)}%`;
+
+        els.tableCoreOwned.textContent = `${formatNum(effectiveCores, 2)} Cores (${wholeEffectiveCores} ready)`;
+        els.tableCoreRem.textContent = coresRemainingExact <= 0
+          ? 'Complete'
+          : `${formatNum(coresRemainingExact, 2)} Cores (${fragmentsRemainingTotal.toLocaleString()} frags)`;
+        els.tableCorePct.textContent = `${corePct.toFixed(1)}%`;
+
+        els.tableHollyOwned.textContent = `${formatNum(hollyOwned, 0)} Tokens`;
+        els.tableHollyRem.textContent = hollyRemaining <= 0 ? 'Complete' : `${formatNum(hollyRemaining, 0)} Tokens`;
+        els.tableHollyPct.textContent = `${hollyPct.toFixed(1)}%`;
+
+        saveState();
+      }
+
+      // Event Listeners for Inputs
+      const allInputs = [
+        els.stackSizeSelect,
+        els.candyStacksInput,
+        els.candyLooseInput,
+        els.coresInput,
+        els.fragmentsInput,
+        els.hollyInput
+      ];
+
+      allInputs.forEach(input => {
+        input.addEventListener('input', updateCalculator);
+        input.addEventListener('change', updateCalculator);
+      });
+
+      // Quick +/- Increment Buttons
+      document.querySelectorAll('button[data-action]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const targetId = btn.getAttribute('data-target');
+          const action = btn.getAttribute('data-action');
+          const step = parseFloat(btn.getAttribute('data-step')) || 1;
+          const targetEl = document.getElementById(targetId);
+          if (!targetEl) return;
+
+          const current = getNum(targetEl);
+          const next = action === 'inc' ? current + step : Math.max(0, current - step);
+          targetEl.value = next === 0 ? '' : next;
+          updateCalculator();
+        });
+      });
+
+      // Reset Modal Handlers
+      els.resetBtn.addEventListener('click', () => {
+        els.resetModal.classList.remove('hidden');
+        els.resetModal.classList.add('flex');
+      });
+
+      els.cancelResetBtn.addEventListener('click', () => {
+        els.resetModal.classList.add('hidden');
+        els.resetModal.classList.remove('flex');
+      });
+
+      els.confirmResetBtn.addEventListener('click', () => {
+        els.candyStacksInput.value = '';
+        els.candyLooseInput.value = '';
+        els.coresInput.value = '';
+        els.fragmentsInput.value = '';
+        els.hollyInput.value = '';
+        els.resetModal.classList.add('hidden');
+        els.resetModal.classList.remove('flex');
+        updateCalculator();
+      });
+
+      // Initialize on load
+      loadState();
+      updateCalculator();
+    })();
+  </script>
+</body>
+</html>
